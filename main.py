@@ -19,6 +19,12 @@ Usage:
     python3 main.py --self-test      # check the 1-600 character gate
 """
 
+# Markers the pitch must carry to meet the judge brief: the 1 kg
+# subject, the protein total and the per-quarter figure. The
+# self-test refuses a pitch that drops any of them, so a later edit
+# cannot silently lose the numbers the brief scores on.
+CONTENT_MARKERS = ("kilo", "140g", "35g")
+
 import argparse
 import hashlib
 import sys
@@ -271,13 +277,16 @@ def self_check():
         and len(set(CONTENDERS)) == len(CONTENDERS)
         and all(gate_ok(c) for c in CONTENDERS)
     )
-    ok = gate_ok(PICK) and PICK in CONTENDERS and contenders_ok
+    markers_ok = all(marker in PICK for marker in CONTENT_MARKERS)
+    ok = gate_ok(PICK) and PICK in CONTENDERS and contenders_ok and markers_ok
     digest = hashlib.sha256(PICK.encode("utf-8")).hexdigest()
     print("pitch: " + PICK)
     print("chars: %d  bytes: %d" % (len(PICK), len(PICK.encode("utf-8"))))
     print("sha256: " + digest)
     print("contenders: %d distinct, all gate-clean: %s"
           % (len(CONTENDERS), contenders_ok))
+    print("content markers %s present: %s"
+          % (", ".join(CONTENT_MARKERS), markers_ok))
     print("gate: " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
